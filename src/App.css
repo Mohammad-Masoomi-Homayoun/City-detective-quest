@@ -317,6 +317,61 @@ body,
   margin-bottom: 8px;
 }
 
+/* "Let's go there" button in the info panel */
+.info-panel__action {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 1rem;
+  font-weight: 600;
+  background: #4285f4;
+  color: #fff;
+  border: none;
+  padding: 12px 24px;
+  border-radius: 10px;
+  cursor: pointer;
+  width: 100%;
+  margin-top: 8px;
+  transition: background 0.2s;
+}
+
+.info-panel__action:hover {
+  background: #3367d6;
+}
+
+.info-panel__action:focus-visible {
+  outline: 3px solid #1a73e8;
+  outline-offset: 2px;
+}
+
+/* Target card - top left, shows chosen quest and remaining distance */
+.target-card {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: 50;
+  max-width: calc(100% - 32px - 140px); /* leave room for the overview button */
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: #222;
+}
+
+.target-card__name {
+  margin: 0;
+  font-size: 0.9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.target-card__distance {
+  margin: 2px 0 0;
+  font-size: 0.85rem;
+  color: #1a73e8;
+  font-weight: 600;
+}
+
 /* Proximity notification */
 .proximity-notification {
   position: fixed;

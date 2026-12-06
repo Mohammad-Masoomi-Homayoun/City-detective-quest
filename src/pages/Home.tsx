@@ -5,6 +5,7 @@ import { useQuests } from "../hooks/useQuests";
 import { MapView } from "../components/MapView";
 import { Puzzle } from "../components/Puzzle";
 import type { InvestigationSite } from "../types/investigationSite";
+import { getSiteDirection } from "../utils/distance";
 
 export function Home() {
   const { location, loading: locationLoading, error: locationError } = useGeolocation();
@@ -21,6 +22,18 @@ export function Home() {
   const [showSitePanel, setShowSitePanel] = useState(false);
   const [showPuzzle, setShowPuzzle] = useState(false);
   const [activeQuestIndex, setActiveQuestIndex] = useState(-1);
+  // Quest the player chose to travel to via "Let's go there" (-1 = none)
+  const [targetIndex, setTargetIndex] = useState(-1);
+
+  // Target reached: clear it so the target card hides (adjusting state during render, per React docs)
+  if (targetIndex !== -1 && insideCircleIndex === targetIndex) {
+    setTargetIndex(-1);
+  }
+
+  const targetSite = investigationSites[targetIndex];
+  const targetDirection = targetSite
+    ? getSiteDirection(location.latitude, location.longitude, targetSite)
+    : null;
 
   // Show notification first, then puzzle after 3 seconds
   useEffect(() => {
@@ -51,6 +64,12 @@ export function Home() {
 
   const handleCloseSitePanel = useCallback(() => {
     setShowSitePanel(false);
+  }, []);
+
+  // Why: the player picked a quest they are not at yet and wants to be guided there.
+  // Duty: stores that quest as the current target, which drives the target card and the guide arrow.
+  const handleGoToSite = useCallback((index: number) => {
+    setTargetIndex(index);
   }, []);
 
   const handleMarkerClick = useCallback(
@@ -149,7 +168,19 @@ export function Home() {
         quests={quests}
         activeCircleIndex={insideCircleIndex}
         onMarkerClick={handleMarkerClick}
+        targetIndex={targetIndex}
+        onGoToSite={handleGoToSite}
       />
+
+      {/* Current target — hidden once the detective reaches the site */}
+      {targetDirection && (
+        <section className="target-card" aria-label="Current target">
+          <p className="target-card__name">
+            <strong>Target:</strong> {quests[targetIndex]?.title || targetDirection.site.title}
+          </p>
+          <p className="target-card__distance">{Math.round(targetDirection.distanceToEdge)} m</p>
+        </section>
+      )}
 
       {/* Site panel — shows when detective is inside a zone */}
       {activeQuestIndex !== -1 && showSitePanel && (
