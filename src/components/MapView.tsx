@@ -1,5 +1,6 @@
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback, useMemo, useRef } from "react";
 import MapGL, { type Viewport } from "@urbica/react-map-gl";
+import { LngLat, type Map as MaplibreMap } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { Detective } from "./Detective";
 import { InvestigationSite as InvestigationSiteLayer } from "./InvestigationSite";
@@ -7,6 +8,7 @@ import type { GeoLocation } from "../hooks/useGeolocation";
 import type { InvestigationSite } from "../types/investigationSite";
 import type { Quest } from "../types/quest";
 import { findClosestOpenSite } from "../utils/distance";
+import { getOverviewBounds } from "../utils/geoCircle";
 
 interface MapViewProps {
   location: GeoLocation;
@@ -18,6 +20,19 @@ interface MapViewProps {
 
 // OpenStreetMap streets style (no token required)
 const MAP_STYLE = "https://tiles.openfreemap.org/styles/liberty";
+
+// Don't zoom in closer than this in overview (e.g. when everything is very close together)
+const OVERVIEW_MAX_ZOOM = 18;
+
+/**
+ * Why: the overview must keep sites clear of the screen edges and the floating buttons on any screen size.
+ * Duty: returns map padding in pixels scaled to the container size, with extra room at the top
+ * (overview button) and bottom (locator button).
+ */
+function getOverviewPadding(width: number, height: number) {
+  const base = Math.round(Math.min(Math.max(Math.min(width, height) * 0.08, 24), 80));
+  return { top: base + 48, bottom: base + 56, left: base, right: base };
+}
 
 export function MapView({ location, circles = [], quests = [], activeCircleIndex = -1, onMarkerClick }: MapViewProps) {
   // Always center on the detective (user) location on first load
@@ -42,6 +57,31 @@ export function MapView({ location, circles = [], quests = [], activeCircleIndex
     }));
   }, [location.latitude, location.longitude]);
 
+  const mapRef = useRef<MapGL>(null);
+
+  // Why: the player wants to see where they are relative to all investigation sites at a glance.
+  // Duty: fits the detective plus every site circle into the visible map, choosing the zoom from the
+  // current screen size, while keeping the map's current rotation.
+  const handleOverview = useCallback(() => {
+    const map = mapRef.current?.getMap() as MaplibreMap | undefined;
+    if (!map || circles.length === 0) return;
+
+    const { clientWidth, clientHeight } = map.getContainer();
+    const camera = map.cameraForBounds(
+      getOverviewBounds({ lat: location.latitude, lng: location.longitude }, circles),
+      {
+        padding: getOverviewPadding(clientWidth, clientHeight),
+        maxZoom: OVERVIEW_MAX_ZOOM,
+        bearing: map.getBearing(),
+      }
+    );
+    const zoom = camera?.zoom;
+    if (!camera?.center || zoom == null) return;
+
+    const { lat, lng } = LngLat.convert(camera.center);
+    setViewport((prev) => ({ ...prev, latitude: lat, longitude: lng, zoom }));
+  }, [circles, location.latitude, location.longitude]);
+
   // Nearest OPEN site the detective is not yet inside; drives the guide arrow
   const closestSite = useMemo(
     () => findClosestOpenSite(location.latitude, location.longitude, circles),
@@ -57,6 +97,7 @@ export function MapView({ location, circles = [], quests = [], activeCircleIndex
   return (
     <div className="map-container">
       <MapGL
+        ref={mapRef}
         style={{ width: "100%", height: "100%" }}
         mapStyle={MAP_STYLE}
         latitude={viewport.latitude}
@@ -72,6 +113,26 @@ export function MapView({ location, circles = [], quests = [], activeCircleIndex
         />
         {circles.length > 0 && <InvestigationSiteLayer circles={circles} quests={quests} userLocation={location} activeCircleIndex={activeCircleIndex} onMarkerClick={onMarkerClick} />}
       </MapGL>
+      <button
+        type="button"
+        className="overview-button"
+        onClick={handleOverview}
+        disabled={circles.length === 0}
+        aria-label="Overview: show me and all investigation sites"
+        title="Overview"
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path
+            d="M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+        <span>Overview</span>
+      </button>
       <button
         type="button"
         className="locate-button"

@@ -76,3 +76,36 @@ export function getCirclesCenter(circles: InvestigationSite[]): {
     longitude: sumLng / circles.length,
   };
 }
+
+/**
+ * Why: the overview button must fit the detective and every investigation site (whole circles,
+ * not just their centers) on screen at once.
+ * Duty: returns the [[west, south], [east, north]] bounding box around the given point and
+ * all site circles, expanding each site by its radius in meters.
+ */
+export function getOverviewBounds(
+  point: { lat: number; lng: number },
+  circles: InvestigationSite[]
+): [[number, number], [number, number]] {
+  let west = point.lng;
+  let east = point.lng;
+  let south = point.lat;
+  let north = point.lat;
+
+  for (const circle of circles) {
+    if (!circle || circle.lat == null || circle.lng == null) continue;
+
+    const latOffset = ((circle.radius / EARTH_RADIUS) * 180) / Math.PI;
+    const lngOffset = latOffset / Math.cos((circle.lat * Math.PI) / 180);
+
+    west = Math.min(west, circle.lng - lngOffset);
+    east = Math.max(east, circle.lng + lngOffset);
+    south = Math.min(south, circle.lat - latOffset);
+    north = Math.max(north, circle.lat + latOffset);
+  }
+
+  return [
+    [west, south],
+    [east, north],
+  ];
+}
