@@ -14,6 +14,8 @@ interface InvestigationSiteProps {
   userLocation: GeoLocation;
   activeCircleIndex?: number;
   onMarkerClick?: (index: number) => void;
+  /** Called when the player picks this site as their target ("Let's go there") */
+  onGoToSite?: (index: number) => void;
   fillColor?: string;
   fillOpacity?: number;
   strokeColor?: string;
@@ -32,6 +34,7 @@ export function InvestigationSite({
   userLocation,
   activeCircleIndex = -1,
   onMarkerClick,
+  onGoToSite,
   fillColor = "rgba(26, 115, 232, 0.25)",
   fillOpacity = 1,
   strokeColor = "rgba(26, 115, 232, 0.8)",
@@ -96,6 +99,14 @@ export function InvestigationSite({
   const handleClosePanel = useCallback(() => {
     setPanelInfo(null);
   }, []);
+
+  // Why: the player is away from this site and wants to travel there to solve its puzzle.
+  // Duty: tells the parent this site is the new target and closes the panel so the map is visible.
+  const handleGoToSite = useCallback(() => {
+    if (!panelInfo) return;
+    onGoToSite?.(panelInfo.index);
+    setPanelInfo(null);
+  }, [panelInfo, onGoToSite]);
 
   return (
     <>
@@ -186,6 +197,12 @@ export function InvestigationSite({
               <p className="info-panel__text">
                 Radius: <strong>{panelInfo.circle.radius}m</strong>
               </p>
+              {/* Only open sites the detective is not inside can be targeted */}
+              {onGoToSite && panelInfo.circle.status === "OPEN" && panelInfo.index !== activeCircleIndex && (
+                <button type="button" className="info-panel__action" onClick={handleGoToSite}>
+                  🧭 Let's go there
+                </button>
+              )}
             </>
           )}
         </div>

@@ -105,3 +105,20 @@ export function findClosestOpenSite(
   closest.bearing = bearingBetween(lat, lng, closest.site.lat, closest.site.lng);
   return closest;
 }
+
+/**
+ * Why: once the player picks a target quest ("Let's go there"), the arrow and the target card
+ * must guide them to that specific site instead of the closest one.
+ * Duty: returns the distance to the edge of the site's circle and the bearing to its center,
+ * or null when the point is already inside the site.
+ */
+export function getSiteDirection(
+  lat: number,
+  lng: number,
+  site: InvestigationSite
+): ClosestSite | null {
+  const distanceToEdge = haversineDistance(lat, lng, site.lat, site.lng) - site.radius;
+  if (distanceToEdge <= 0) return null;
+
+  return { site, distanceToEdge, bearing: bearingBetween(lat, lng, site.lat, site.lng) };
+}

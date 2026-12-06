@@ -7,7 +7,7 @@ import { InvestigationSite as InvestigationSiteLayer } from "./InvestigationSite
 import type { GeoLocation } from "../hooks/useGeolocation";
 import type { InvestigationSite } from "../types/investigationSite";
 import type { Quest } from "../types/quest";
-import { findClosestOpenSite } from "../utils/distance";
+import { findClosestOpenSite, getSiteDirection } from "../utils/distance";
 import { getOverviewBounds } from "../utils/geoCircle";
 
 interface MapViewProps {
@@ -16,6 +16,9 @@ interface MapViewProps {
   quests?: Quest[];
   activeCircleIndex?: number;
   onMarkerClick?: (index: number) => void;
+  /** Index of the site the player chose with "Let's go there" (-1 = none) */
+  targetIndex?: number;
+  onGoToSite?: (index: number) => void;
 }
 
 // OpenStreetMap streets style (no token required)
@@ -34,7 +37,15 @@ function getOverviewPadding(width: number, height: number) {
   return { top: base + 48, bottom: base + 56, left: base, right: base };
 }
 
-export function MapView({ location, circles = [], quests = [], activeCircleIndex = -1, onMarkerClick }: MapViewProps) {
+export function MapView({
+  location,
+  circles = [],
+  quests = [],
+  activeCircleIndex = -1,
+  onMarkerClick,
+  targetIndex = -1,
+  onGoToSite,
+}: MapViewProps) {
   // Always center on the detective (user) location on first load
   const [viewport, setViewport] = useState<Viewport>({
     latitude: location.latitude,
@@ -82,16 +93,20 @@ export function MapView({ location, circles = [], quests = [], activeCircleIndex
     setViewport((prev) => ({ ...prev, latitude: lat, longitude: lng, zoom }));
   }, [circles, location.latitude, location.longitude]);
 
-  // Nearest OPEN site the detective is not yet inside; drives the guide arrow
-  const closestSite = useMemo(
-    () => findClosestOpenSite(location.latitude, location.longitude, circles),
-    [location.latitude, location.longitude, circles]
+  // Guide arrow points at the chosen target if there is one, otherwise at the nearest OPEN site
+  const targetSite = circles[targetIndex];
+  const guideSite = useMemo(
+    () =>
+      targetSite
+        ? getSiteDirection(location.latitude, location.longitude, targetSite)
+        : findClosestOpenSite(location.latitude, location.longitude, circles),
+    [location.latitude, location.longitude, circles, targetSite]
   );
 
   // Compensate for map rotation so the arrow keeps pointing at the site on screen
-  const arrowRotation = closestSite ? closestSite.bearing - (viewport.bearing ?? 0) : null;
-  const arrowLabel = closestSite
-    ? `Closest site: ${closestSite.site.title}, ${Math.round(closestSite.distanceToEdge)} m away`
+  const arrowRotation = guideSite ? guideSite.bearing - (viewport.bearing ?? 0) : null;
+  const arrowLabel = guideSite
+    ? `${targetSite ? "Target" : "Closest site"}: ${guideSite.site.title}, ${Math.round(guideSite.distanceToEdge)} m away`
     : undefined;
 
   return (
@@ -111,7 +126,7 @@ export function MapView({ location, circles = [], quests = [], activeCircleIndex
           arrowRotation={arrowRotation}
           arrowLabel={arrowLabel}
         />
-        {circles.length > 0 && <InvestigationSiteLayer circles={circles} quests={quests} userLocation={location} activeCircleIndex={activeCircleIndex} onMarkerClick={onMarkerClick} />}
+        {circles.length > 0 && <InvestigationSiteLayer circles={circles} quests={quests} userLocation={location} activeCircleIndex={activeCircleIndex} onMarkerClick={onMarkerClick} onGoToSite={onGoToSite} />}
       </MapGL>
       <button
         type="button"
