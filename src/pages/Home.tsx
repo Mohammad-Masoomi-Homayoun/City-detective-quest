@@ -84,12 +84,13 @@ export function Home() {
     [activeQuestIndex, quests]
   );
 
-  if (locationLoading || questsLoading) {
+  // Only block on location; quests load in the background and appear on the map when ready
+  if (locationLoading) {
     return (
       <div className="status-screen">
         <div className="status-content">
           <div className="spinner" />
-          <p>{questsLoading ? "Loading quests..." : "Detecting your location..."}</p>
+          <p>Detecting your location...</p>
         </div>
       </div>
     );
@@ -97,6 +98,13 @@ export function Home() {
 
   return (
     <div className="home">
+      {questsLoading && (
+        <div className="quests-loading" role="status" aria-live="polite">
+          <div className="quests-loading__spinner" aria-hidden="true" />
+          <span>Loading quests...</span>
+        </div>
+      )}
+
       {(locationError || questsError) && (
         <div className="error-banner">
           <p>

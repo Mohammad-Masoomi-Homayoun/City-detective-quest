@@ -30,6 +30,17 @@ export function MapView({ location, circles = [], quests = [], activeCircleIndex
     setViewport(newViewport);
   }, []);
 
+  // Why: after panning/zooming away, the player needs a quick way back to themselves (like the locator on map apps).
+  // Duty: recenters the controlled viewport on the detective's current location and restores the default zoom.
+  const handleRecenter = useCallback(() => {
+    setViewport((prev) => ({
+      ...prev,
+      latitude: location.latitude,
+      longitude: location.longitude,
+      zoom: Math.max(prev.zoom, 17),
+    }));
+  }, [location.latitude, location.longitude]);
+
   return (
     <div className="map-container">
       <MapGL
@@ -46,6 +57,19 @@ export function MapView({ location, circles = [], quests = [], activeCircleIndex
         />
         {circles.length > 0 && <InvestigationSiteLayer circles={circles} quests={quests} userLocation={location} activeCircleIndex={activeCircleIndex} onMarkerClick={onMarkerClick} />}
       </MapGL>
+      <button
+        type="button"
+        className="locate-button"
+        onClick={handleRecenter}
+        aria-label="Center map on my location"
+        title="Center map on my location"
+      >
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <circle cx="12" cy="12" r="4" fill="currentColor" />
+          <circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" strokeWidth="2" />
+          <path d="M12 1v3.5M12 19.5V23M1 12h3.5M19.5 12H23" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+      </button>
     </div>
   );
 }
