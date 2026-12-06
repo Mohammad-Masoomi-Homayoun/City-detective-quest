@@ -21,6 +21,36 @@ body,
 .map-container {
   width: 100%;
   height: 100%;
+  position: relative;
+}
+
+/* Recenter (locator) button - bottom right of the map */
+.locate-button {
+  position: absolute;
+  right: 16px;
+  bottom: 24px;
+  z-index: 50;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: none;
+  background: #fff;
+  color: #1a73e8;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+
+.locate-button:hover {
+  background: #f1f3f4;
+}
+
+.locate-button:focus-visible {
+  outline: 3px solid #1a73e8;
+  outline-offset: 2px;
 }
 
 /* Loading / Status screen */
@@ -58,6 +88,34 @@ body,
   to {
     transform: rotate(360deg);
   }
+}
+
+/* Non-blocking quests loading pill (map stays usable while quests load) */
+.quests-loading {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 0.9rem;
+  color: #333;
+}
+
+.quests-loading__spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid #e0e0e0;
+  border-top-color: #1a73e8;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
 }
 
 /* Error banner */
