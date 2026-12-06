@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useMemo } from "react";
 import MapGL, { type Viewport } from "@urbica/react-map-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { Detective } from "./Detective";
@@ -6,6 +6,7 @@ import { InvestigationSite as InvestigationSiteLayer } from "./InvestigationSite
 import type { GeoLocation } from "../hooks/useGeolocation";
 import type { InvestigationSite } from "../types/investigationSite";
 import type { Quest } from "../types/quest";
+import { findClosestOpenSite } from "../utils/distance";
 
 interface MapViewProps {
   location: GeoLocation;
@@ -41,6 +42,18 @@ export function MapView({ location, circles = [], quests = [], activeCircleIndex
     }));
   }, [location.latitude, location.longitude]);
 
+  // Nearest OPEN site the detective is not yet inside; drives the guide arrow
+  const closestSite = useMemo(
+    () => findClosestOpenSite(location.latitude, location.longitude, circles),
+    [location.latitude, location.longitude, circles]
+  );
+
+  // Compensate for map rotation so the arrow keeps pointing at the site on screen
+  const arrowRotation = closestSite ? closestSite.bearing - (viewport.bearing ?? 0) : null;
+  const arrowLabel = closestSite
+    ? `Closest site: ${closestSite.site.title}, ${Math.round(closestSite.distanceToEdge)} m away`
+    : undefined;
+
   return (
     <div className="map-container">
       <MapGL
@@ -54,6 +67,8 @@ export function MapView({ location, circles = [], quests = [], activeCircleIndex
         <Detective
           latitude={location.latitude}
           longitude={location.longitude}
+          arrowRotation={arrowRotation}
+          arrowLabel={arrowLabel}
         />
         {circles.length > 0 && <InvestigationSiteLayer circles={circles} quests={quests} userLocation={location} activeCircleIndex={activeCircleIndex} onMarkerClick={onMarkerClick} />}
       </MapGL>
