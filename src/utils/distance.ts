@@ -48,3 +48,60 @@ export function findCircleContainingPoint(
   }
   return -1;
 }
+
+/**
+ * Why: the guide arrow next to the detective needs to know which way to point.
+ * Duty: returns the initial compass bearing (0 = north, 90 = east, clockwise, 0–360)
+ * from point 1 to point 2.
+ */
+export function bearingBetween(
+  lat1: number,
+  lng1: number,
+  lat2: number,
+  lng2: number
+): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const φ1 = toRad(lat1);
+  const φ2 = toRad(lat2);
+  const Δλ = toRad(lng2 - lng1);
+
+  const y = Math.sin(Δλ) * Math.cos(φ2);
+  const x = Math.cos(φ1) * Math.sin(φ2) - Math.sin(φ1) * Math.cos(φ2) * Math.cos(Δλ);
+
+  return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
+}
+
+export interface ClosestSite {
+  site: InvestigationSite;
+  /** Distance in meters from the point to the edge of the site's circle */
+  distanceToEdge: number;
+  /** Compass bearing from the point to the site's center */
+  bearing: number;
+}
+
+/**
+ * Why: the detective should be guided toward the nearest site they still have to investigate.
+ * Duty: finds the OPEN site whose circle edge is closest to the point. Returns null when there
+ * are no OPEN sites or the point is already inside the closest one (no guidance needed).
+ */
+export function findClosestOpenSite(
+  lat: number,
+  lng: number,
+  sites: InvestigationSite[]
+): ClosestSite | null {
+  let closest: ClosestSite | null = null;
+
+  for (const site of sites) {
+    if (!site || site.status !== "OPEN" || site.lat == null || site.lng == null) continue;
+
+    const distanceToEdge = haversineDistance(lat, lng, site.lat, site.lng) - site.radius;
+    if (!closest || distanceToEdge < closest.distanceToEdge) {
+      closest = { site, distanceToEdge, bearing: 0 };
+    }
+  }
+
+  if (!closest || closest.distanceToEdge <= 0) return null;
+
+  closest.bearing = bearingBetween(lat, lng, closest.site.lat, closest.site.lng);
+  return closest;
+}

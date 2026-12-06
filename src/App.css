@@ -159,6 +159,38 @@ body,
   }
 }
 
+/* Guide arrow orbiting the detective, pointing at the closest open site */
+.guide-arrow {
+  width: 64px;
+  height: 64px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  pointer-events: none;
+}
+
+.guide-arrow__icon {
+  color: #1a73e8;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.4));
+  animation: guide-arrow-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes guide-arrow-pulse {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guide-arrow__icon {
+    animation: none;
+  }
+}
+
 /* Circle popup */
 .circle-popup {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
